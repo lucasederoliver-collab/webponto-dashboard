@@ -95,7 +95,8 @@ def coletar_webponto(user: str, password: str, data_alvo: str) -> list[dict]:
         browser = p.chromium.launch(headless=True)
         context = browser.new_context()
         page = context.new_page()
-        page.goto(BASE_URL, wait_until="domcontentloaded", timeout=60000)
+        resp = page.goto(BASE_URL, wait_until="domcontentloaded", timeout=60000)
+        print(f"Login page status={resp.status if resp else None} url={page.url} title={page.title()!r}")
 
         page.locator('input[name="requiredusuario"]').fill(user)
         page.locator('input[type="password"]').fill(password)
