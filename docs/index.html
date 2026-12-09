@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>WebPonto - Painel de Conferência</title>
+  <style>
+    :root {
+      --bg: #f3f5f9;
+      --card: #ffffff;
+      --text: #111827;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --primary: #0f766e;
+      --primary-hover: #115e59;
+      --danger-bg: #fee2e2; --danger-fg: #991b1b;
+      --warn-bg: #fef3c7; --warn-fg: #92400e;
+      --ok-bg: #dcfce7; --ok-fg: #166534;
+      --info-bg: #dbeafe; --info-fg: #1e40af;
+      --neutral-bg: #f3f4f6; --neutral-fg: #4b5563;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+    .login-wrap {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .login-card {
+      width: 100%;
+      max-width: 380px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 28px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.06);
+    }
+    .login-card h1 { margin: 0 0 6px; font-size: 20px; }
+    .login-card p { margin: 0 0 20px; color: var(--muted); font-size: 14px; }
+    label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; }
+    input[type="text"], input[type="password"], input[type="search"], select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 14px;
+      margin-bottom: 14px;
+      background: #fff;
+    }
+    button {
+      cursor: pointer;
+      border: 0;
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 14px;
+      font-weight: 600;
+    }
+    .btn-primary { width: 100%; background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-sec { background: #fff; border: 1px solid var(--border); color: var(--text); }
+    .btn-sec:hover { background: #f9fafb; }
+    .error { color: var(--danger-fg); background: var(--danger-bg); padding: 8px 10px; border-radius: 8px; font-size: 13px; margin-bottom: 12px; display: none; }
+    .hidden { display: none !important; }
+
+    .app { max-width: 1200px; margin: 0 auto; padding: 20px; }
+    .topbar {
+      display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between;
+      margin-bottom: 18px;
+    }
+    .topbar h1 { margin: 0; font-size: 22px; }
+    .meta { color: var(--muted); font-size: 13px; margin-top: 4px; }
+    .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .kpi {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+    }
+    .kpi .label { font-size: 12px; color: var(--muted); font-weight: 600; text-transform: uppercase; }
+    .kpi .val { font-size: 28px; font-weight: 700; margin-top: 4px; }
+
+    .toolbar {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+    .toolbar input[type="search"] { margin: 0; flex: 1; min-width: 200px; }
+    .toolbar select { margin: 0; width: auto; min-width: 180px; }
+
+    .table-wrap {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: auto;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 10px 12px; border-bottom: 1px solid var(--border); text-align: left; }
+    th { background: #f9fafb; font-weight: 600; position: sticky; top: 0; }
+    tr:hover { background: #f9fafb; }
+    .badge {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .b-PENDENTE { background: var(--danger-bg); color: var(--danger-fg); }
+    .b-ATRASO { background: var(--warn-bg); color: var(--warn-fg); }
+    .b-OK { background: var(--ok-bg); color: var(--ok-fg); }
+    .b-JUSTIFICADO { background: var(--info-bg); color: var(--info-fg); }
+    .b-TURNO_FUTURO, .b-SEM_ESCALA, .b-FOLGA_FERIADO { background: var(--neutral-bg); color: var(--neutral-fg); }
+  </style>
+</head>
+<body>
+  <div id="loginView" class="login-wrap">
+    <form id="loginForm" class="login-card">
+      <h1>Conferência de Ponto</h1>
+      <p>Informe suas credenciais para descriptografar o painel.</p>
+      <div id="loginErr" class="error"></div>
+      <label for="user">Usuário</label>
+      <input id="user" type="text" autocomplete="username" required>
+      <label for="pass">Senha</label>
+      <input id="pass" type="password" autocomplete="current-password" required>
+      <button type="submit" class="btn-primary" id="btnLogin">Entrar</button>
+    </form>
+  </div>
+
+  <div id="appView" class="app hidden">
+    <div class="topbar">
+      <div>
+        <h1>Painel de Conferência de Ponto</h1>
+        <div id="metaInfo" class="meta">Carregando...</div>
+      </div>
+      <div class="actions">
+        <button class="btn-sec" id="btnCsv">Baixar CSV</button>
+        <button class="btn-sec" id="btnReload">Atualizar</button>
+        <button class="btn-sec" id="btnLogout">Sair</button>
+      </div>
+    </div>
+
+    <div class="kpis" id="kpis"></div>
+
+    <div class="toolbar">
+      <input id="searchInput" type="search" placeholder="Buscar colaborador...">
+      <select id="statusFilter">
+        <option value="TODOS">Todos os status</option>
+        <option value="PENDENTE">Pendentes</option>
+        <option value="ATRASO">Atrasos</option>
+        <option value="JUSTIFICADO">Justificados</option>
+        <option value="OK">OK</option>
+        <option value="TURNO_FUTURO">Turno futuro</option>
+        <option value="SEM_ESCALA">Sem escala</option>
+      </select>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Status</th>
+            <th>Colaborador</th>
+            <th>Turno</th>
+            <th>Marc 1</th>
+            <th>Marc 2</th>
+            <th>Irregularidade</th>
+            <th>Justificativa</th>
+          </tr>
+        </thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    const b64ToBytes = (b64) => Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+    let currentData = null;
+
+    async function decryptPayload(username, password, enc) {
+      const encText = new TextEncoder().encode(username + ":" + password);
+      const baseKey = await crypto.subtle.importKey("raw", encText, "PBKDF2", false, ["deriveBits"]);
+      const bits = await crypto.subtle.deriveBits(
+        { name: "PBKDF2", salt: b64ToBytes(enc.salt), iterations: enc.iter, hash: "SHA-256" },
+        baseKey,
+        512
+      );
+      const derived = new Uint8Array(bits);
+      const aesKeyBytes = derived.slice(0, 32);
+      const hmacKeyBytes = derived.slice(32, 64);
+
+      const iv = b64ToBytes(enc.iv);
+      const ct = b64ToBytes(enc.ct);
+      const macInput = new Uint8Array(iv.length + ct.length);
+      macInput.set(iv, 0);
+      macInput.set(ct, iv.length);
+
+      const hmacKey = await crypto.subtle.importKey("raw", hmacKeyBytes, { name: "HMAC", hash: "SHA-256" }, false, ["verify"]);
+      const valid = await crypto.subtle.verify("HMAC", hmacKey, b64ToBytes(enc.hmac), macInput);
+      if (!valid) throw new Error("Usuário ou senha inválidos.");
+
+      const aesKey = await crypto.subtle.importKey("raw", aesKeyBytes, { name: "AES-CBC" }, false, ["decrypt"]);
+      const plainBuf = await crypto.subtle.decrypt({ name: "AES-CBC", iv }, aesKey, ct);
+      return JSON.parse(new TextDecoder().decode(plainBuf));
+    }
+
+    function renderDashboard(data) {
+      currentData = data;
+      document.getElementById("metaInfo").textContent =
+        `Data: ${data.data} | Referência: ${data.hora} | Total: ${data.total} colaboradores`;
+
+      const c = data.contagem || {};
+      const kpiDefs = [
+        ["Pendentes", c.PENDENTE || 0],
+        ["Atrasos", c.ATRASO || 0],
+        ["OK", c.OK || 0],
+        ["Justificados", c.JUSTIFICADO || 0],
+        ["Turno Futuro", c.TURNO_FUTURO || 0],
+        ["Sem Escala", c.SEM_ESCALA || 0]
+      ];
+      document.getElementById("kpis").innerHTML = kpiDefs
+        .map(([l, v]) => `<div class="kpi"><div class="label">${l}</div><div class="val">${v}</div></div>`)
+        .join("");
+      renderRows();
+    }
+
+    function renderRows() {
+      if (!currentData) return;
+      const q = document.getElementById("searchInput").value.trim().toLowerCase();
+      const st = document.getElementById("statusFilter").value;
+      const rows = currentData.linhas.filter(r => {
+        if (st !== "TODOS" && r.status !== st) return false;
+        if (q && !r.nome.toLowerCase().includes(q)) return false;
+        return true;
+      });
+      const esc = (s) => String(s || "").replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+      document.getElementById("tbody").innerHTML = rows.map(r => `
+        <tr>
+          <td><span class="badge b-${esc(r.status)}">${esc(r.status)}</span></td>
+          <td>${esc(r.nome)}</td>
+          <td>${esc(r.turno)}</td>
+          <td>${esc(r.marc1)}</td>
+          <td>${esc(r.marc2)}</td>
+          <td>${esc(r.irregularidade)}</td>
+          <td>${esc(r.justificativa)}</td>
+        </tr>
+      `).join("");
+    }
+
+    document.getElementById("loginForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const errEl = document.getElementById("loginErr");
+      const btn = document.getElementById("btnLogin");
+      errEl.style.display = "none";
+      btn.disabled = true;
+      btn.textContent = "Verificando...";
+      try {
+        const res = await fetch("dados_ponto.enc.json?t=" + Date.now(), { cache: "no-store" });
+        if (!res.ok) throw new Error("Falha ao carregar dados criptografados.");
+        const enc = await res.json();
+        const u = document.getElementById("user").value.trim();
+        const p = document.getElementById("pass").value;
+        const data = await decryptPayload(u, p, enc);
+        document.getElementById("loginView").classList.add("hidden");
+        document.getElementById("appView").classList.remove("hidden");
+        renderDashboard(data);
+      } catch (err) {
+        errEl.textContent = err.message || "Falha no login.";
+        errEl.style.display = "block";
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Entrar";
+      }
+    });
+
+    document.getElementById("searchInput").addEventListener("input", renderRows);
+    document.getElementById("statusFilter").addEventListener("change", renderRows);
+    document.getElementById("btnReload").addEventListener("click", () => location.reload());
+    document.getElementById("btnLogout").addEventListener("click", () => {
+      currentData = null;
+      document.getElementById("pass").value = "";
+      document.getElementById("appView").classList.add("hidden");
+      document.getElementById("loginView").classList.remove("hidden");
+    });
+    document.getElementById("btnCsv").addEventListener("click", () => {
+      if (!currentData) return;
+      const header = ["status","nome","turno","marc1","marc2","irregularidade","justificativa"];
+      const lines = [header.join(";")].concat(
+        currentData.linhas.map(r => header.map(k => `"${String(r[k]||"").replace(/"/g,'""')}"`).join(";"))
+      );
+      const blob = new Blob(["\uFEFF" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `ponto_${currentData.data.replace(/\//g,'-')}.csv`;
+      a.click();
+    });
+  </script>
+</body>
+</html>
