@@ -1,0 +1,44 @@
+name: Atualizar Painel WebPonto
+
+on:
+  schedule:
+    # 07:20, 08:20 e 19:20 no horario de Brasilia (UTC-3)
+    - cron: "20 10 * * *"
+    - cron: "20 11 * * *"
+    - cron: "20 22 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  atualizar:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Instalar dependencias
+        run: |
+          pip install -r requirements.txt
+          playwright install chromium
+
+      - name: Coletar ponto e criptografar painel
+        env:
+          WEBPONTO_USER: ${{ secrets.WEBPONTO_USER }}
+          WEBPONTO_PASS: ${{ secrets.WEBPONTO_PASS }}
+          DASHBOARD_USER: ${{ secrets.DASHBOARD_USER }}
+          DASHBOARD_PASS: ${{ secrets.DASHBOARD_PASS }}
+        run: python bot_webponto.py
+
+      - name: Publicar dados criptografados
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add docs/dados_ponto.enc.json
+          git diff --staged --quiet || (git commit -m "Atualiza painel WebPonto" && git push)
